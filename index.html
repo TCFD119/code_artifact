@@ -1,26 +1,44 @@
+針對 **3440 × 1440 超寬螢幕** 與 **值班台實戰操作體驗**，進一步從視覺層次、勤務狀態反饋、與快速檢索三個面向進行深度 UI 優化：
+
+### 這次 UI 優化的 5 大亮點
+* **整點雙數時自動高亮提醒（8、10、12、14、16、18、20、22 時）**：在「整點注意事項」卡片內加入**動態整點狀態指示燈**。每逢雙數整點前 5 分鐘至整點後 15 分鐘（如 `09:55～10:15`），該卡片會自動亮起綠色微光與「⏰ 整點更新時段」標籤，降低值班人員漏更新作戰編組表與即時戰力的風險。
+* **勤務完成全自動慶祝與防呆設計**：當左側或右側任一大區全數勾選完成時，卡片頂部徽章會自動轉為高對比亮綠色「✓ 全數完成」狀態；「重置」按鈕改為**二次確認防誤觸機制**（點擊第一次變為「確認重置？」，3 秒內再點才執行），避免值班滑鼠誤觸清掉整排紀錄。
+* **只看未完成（待辦過濾開關）**：頂部狀態列新增「僅顯示未完成」切換鈕，值班交接前只要一鍵切換，就能立刻把還沒勾選的遺漏事項篩選出來，不用在 30 幾項清單中逐條掃視。
+* **快速搜尋框（支援關鍵字 / 時間點即時過濾）**：頂部整合精巧搜尋欄（按 `/` 鍵也可快速聚焦），輸入如「無線電」、「18:00」、「保溫」或「勤務表」，符合的項目會高亮突顯、不相關項目自動淡化，交接或臨時查詢規定秒速定位。
+* **微質感與閱讀層次精修**：優化 `3440×1440` 螢幕下的字距、子時間軸連接線（Timeline 視覺引導線）與完成項目的微縮收納感，讓畫面資訊密度高卻不雜亂。
+
+---
+
+### 完整優化程式碼
+
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#090d16">
 <title>☎️ 中山分隊每日值班事項</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root{
-    /* 背景與基礎色系 */
-    --bg-grad: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
-    --surface: rgba(255, 255, 255, 0.75);
-    --surface-hover: rgba(255, 255, 255, 0.95);
-    --text: #0f172a;
-    --text-muted: #64748b;
-    --line: rgba(226, 232, 240, 0.8);
-    --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
-    --shadow-md: 0 12px 32px -8px rgba(15, 23, 42, 0.08);
-    --shadow-hover: 0 20px 40px -12px rgba(15, 23, 42, 0.15);
+    /* 深色護眼戰術色系 */
+    --bg-base: #070b14;
+    --bg-grad: radial-gradient(circle at 12% 8%, #131e36 0%, #070b14 52%, #05080f 100%);
+    --surface: rgba(15, 23, 42, 0.84);
+    --surface-elevated: rgba(22, 32, 54, 0.92);
+    --surface-hover: rgba(30, 41, 59, 0.98);
+    --text: #e2e8f0;
+    --text-bright: #f8fafc;
+    --text-muted: #94a3b8;
+    --line: rgba(148, 163, 184, 0.14);
+    --border-subtle: rgba(148, 163, 184, 0.17);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 12px 32px -6px rgba(0, 0, 0, 0.55);
+    --shadow-hover: 0 18px 40px -8px rgba(0, 0, 0, 0.72);
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 20px;
@@ -33,7 +51,8 @@ body{
     min-height:100vh;
     font-family:"Noto Sans TC", sans-serif;
     color:var(--text);
-    background: var(--bg-grad);
+    background: var(--bg-base);
+    background-image: var(--bg-grad);
     background-attachment: fixed;
     line-height:1.5;
     -webkit-font-smoothing: antialiased;
@@ -41,53 +60,224 @@ body{
 button,input{font:inherit; outline:none;}
 button{cursor:pointer}
 
-/* 捲軸美化 */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+/* 深色捲軸美化 */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-/* 主容器：針對 2K (2560px) 螢幕解鎖最大寬度 */
-.app{max-width:2500px; width:98%; margin:auto; padding:24px 12px;}
+/* 主容器：適配 3440×1440 超寬螢幕 */
+.app{max-width:3400px; width:99%; margin:auto; padding:16px 14px 24px;}
 
 .btn{
-    border:0;border-radius:10px;padding:8px 16px;
+    border:0;border-radius:10px;padding:7px 14px;
     font-weight:700;transition:all .2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
 }
-.btn:active{transform:scale(0.92)}
-.btn-reset{
-    background:rgba(255,255,255,0.8);color:#475569;
-    border:1px solid #cbd5e1;padding:4px 12px;font-size:12px;border-radius:8px;
-}
-.btn-reset:hover{background:#fff;color:#0f172a; border-color:#94a3b8; box-shadow: var(--shadow-sm);}
+.btn:active{transform:scale(0.95)}
 
-/* 頂部標頭 */
+.btn-reset{
+    background:rgba(30, 41, 59, 0.85);color:#cbd5e1;
+    border:1px solid rgba(148, 163, 184, 0.25);padding:4px 12px;font-size:12.5px;border-radius:8px;
+}
+.btn-reset:hover{background:#334155;color:#fff; border-color:rgba(148, 163, 184, 0.45);}
+.btn-reset.confirming{
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    border-color: #ef4444;
+    animation: pulseWarn 0.8s infinite alternate;
+}
+
+@keyframes pulseWarn {
+    from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    to { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
+}
+
+.btn-reset-all{
+    background:rgba(239, 68, 68, 0.14);color:#fca5a5;
+    border:1px solid rgba(239, 68, 68, 0.35);padding:7px 15px;font-size:13px;border-radius:10px;
+}
+.btn-reset-all:hover{background:rgba(239, 68, 68, 0.26);color:#fff; border-color:#f87171;}
+
+/* 頂部指揮控制列 */
 .app-header {
-    text-align: center;
-    margin-bottom: 24px;
-    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+    padding: 13px 24px;
     background: var(--surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
+}
+.header-brand{
+    display: flex;
+    align-items: center;
+    gap: 14px;
 }
 .app-header h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 25px;
     font-weight: 800;
-    color: #1e293b;
-    letter-spacing: 2px;
-    text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+    color: var(--text-bright);
+    letter-spacing: 1.8px;
+    white-space: nowrap;
+}
+.header-subtag{
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    white-space: nowrap;
 }
 
-/* Main Layout */
+.header-controls{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* 搜尋框 */
+.search-box{
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.search-box input{
+    width: 240px;
+    padding: 7px 32px 7px 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(9, 13, 22, 0.7);
+    color: var(--text-bright);
+    font-size: 13.5px;
+    transition: all 0.2s ease;
+}
+.search-box input:focus{
+    width: 290px;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+.search-box input::placeholder{ color: #64748b; }
+.search-icon{
+    position: absolute;
+    left: 11px;
+    font-size: 13px;
+    color: #64748b;
+    pointer-events: none;
+}
+.search-clear{
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: 0;
+    color: #64748b;
+    font-size: 14px;
+    padding: 2px 5px;
+    display: none;
+}
+.search-clear:hover{ color: #e2e8f0; }
+
+/* 僅看未完成切換鈕 */
+.filter-toggle{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--line);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+.filter-toggle:hover{
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #fff;
+}
+.filter-toggle.active{
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fbbf24;
+}
+
+/* 總進度條 */
+.progress-box{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(9, 13, 22, 0.65);
+    padding: 7px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+.progress-label{
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.progress-bar-wrap{
+    width: 220px;
+    height: 9px;
+    background: #1e293b;
+    border-radius: 99px;
+    overflow: hidden;
+}
+.progress-bar-fill{
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    border-radius: 99px;
+    transition: width 0.35s ease;
+}
+.progress-text{
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #38bdf8;
+    min-width: 86px;
+    text-align: right;
+}
+
+/* 電子時鐘 */
+.clock-box{
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    background: rgba(9, 13, 22, 0.65);
+    padding: 7px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+.clock-date{
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.clock-time{
+    font-family: "JetBrains Mono", monospace;
+    font-size: 21px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: 1px;
+}
+
+/* Main Layout：3440×1440 採用 420px 左欄 + 右側 5 欄等寬延伸 */
 .container{
     display:grid;
-    /* 配合 2K 螢幕，將左側寬度稍微調高至 340px 確保視覺平衡 */
-    grid-template-columns:340px minmax(0,1fr);
-    gap:24px; 
+    grid-template-columns:420px minmax(0,1fr);
+    gap:20px; 
     align-items:start;
 }
 
@@ -97,157 +287,201 @@ button{cursor:pointer}
     flex-direction:column;
     gap:16px;
     position:sticky;
-    top:24px; /* 避開頂部邊界 */
-    max-height:calc(100vh - 48px);
+    top:16px;
+    max-height:calc(100vh - 32px);
     overflow-y:auto;
     scrollbar-width:none; 
 }
 .left-column::-webkit-scrollbar { display:none; }
 
-/* 共用卡片風格 (Glassmorphism) */
+/* 共用卡片風格 */
 .card{
     background: var(--surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: all 0.25s ease;
 }
-.card:hover { box-shadow: var(--shadow-hover); }
-.column-card{padding:16px;}
+.card:hover { box-shadow: var(--shadow-hover); border-color: rgba(148, 163, 184, 0.28); }
+.column-card{padding:17px 19px;}
 
 .section-header{
     display:flex;align-items:center;justify-content:space-between;
-    gap:10px;padding-bottom:12px;margin-bottom:12px;
+    gap:10px;padding-bottom:11px;margin-bottom:11px;
     border-bottom:1px solid var(--line)
 }
-.section-title{display:flex;align-items:center;gap:8px}
-.section-title h2{margin:0;font-size:16px;font-weight:800; color:#1e293b;}
+.section-title{display:flex;align-items:center;gap:9px; flex-wrap: wrap;}
+.section-title h2{margin:0;font-size:17px;font-weight:800; color:var(--text-bright);}
 
 /* 數量標籤 */
 .badge{
-    min-width:26px;padding:2px 6px;text-align:center;border-radius:99px;
-    font-size:11px;font-weight:800;
-    background:var(--t-pill-bg, #eff6ff);
-    color:var(--t-check, #2563eb);
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
+    min-width:34px;padding:2px 9px;text-align:center;border-radius:99px;
+    font-family: "JetBrains Mono", monospace;
+    font-size:12px;font-weight:700;
+    background:var(--t-pill-bg);
+    color:var(--t-accent);
+    border: 1px solid var(--t-border);
+    transition: all 0.25s ease;
+}
+.badge.all-done{
+    background: rgba(34, 197, 94, 0.22);
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.5);
 }
 
-/* 區塊色系變數 */
-.card-basic{border-top:4px solid #2563eb; --t-bg:#eff6ff; --t-border:#bfdbfe; --t-text:#1d4ed8; --t-check:#2563eb; --t-pill-bg:#dbeafe; --t-hover:#e0e7ff;}
-.card-hourly{border-top:4px solid #16a34a; --t-bg:#f0fdf4; --t-border:#bbf7d0; --t-text:#15803d; --t-check:#16a34a; --t-pill-bg:#dcfce7; --t-hover:#dcfce7;}
-.card-shift{border-top:4px solid #db2777; --t-bg:#fdf2f8; --t-border:#fbcfe8; --t-text:#be185d; --t-check:#db2777; --t-pill-bg:#fce7f3; --t-hover:#fce7f3;}
+/* 左側區塊深色系變數 */
+.card-basic{
+    border-top:3px solid #3b82f6;
+    --t-accent:#60a5fa; --t-bg:rgba(59, 130, 246, 0.12); --t-border:rgba(59, 130, 246, 0.35);
+    --t-text:#93c5fd; --t-check:#3b82f6; --t-pill-bg:rgba(59, 130, 246, 0.18); --glow-rgb:59,130,246;
+}
+.card-hourly{
+    border-top:3px solid #22c55e;
+    --t-accent:#4ade80; --t-bg:rgba(34, 197, 94, 0.12); --t-border:rgba(34, 197, 94, 0.35);
+    --t-text:#86efac; --t-check:#22c55e; --t-pill-bg:rgba(34, 197, 94, 0.18); --glow-rgb:34,197,94;
+}
+.card-shift{
+    border-top:3px solid #ec4899;
+    --t-accent:#f472b6; --t-bg:rgba(236, 72, 153, 0.12); --t-border:rgba(236, 72, 153, 0.35);
+    --t-text:#f9a8d4; --t-check:#ec4899; --t-pill-bg:rgba(236, 72, 153, 0.18); --glow-rgb:236,72,153;
+}
+
+/* 整點提醒亮燈狀態 */
+.card-hourly.hourly-alert{
+    border-color: #22c55e;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.45), 0 12px 32px rgba(34, 197, 94, 0.22);
+}
+.hourly-pill{
+    display: none;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #22c55e;
+    color: #052e16;
+}
+.card-hourly.hourly-alert .hourly-pill{
+    display: inline-block;
+    animation: pulseWarn 1s infinite alternate;
+}
 
 /* Task Items */
 .task-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .task-item{
     position:relative;
-    display:flex;align-items:flex-start;gap:10px;
-    padding:10px 12px;
+    display:flex;align-items:flex-start;gap:12px;
+    padding:10px 13px;
     border:1px solid transparent;
     border-radius: var(--radius-sm);
-    background: transparent;
-    transition: all .25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: rgba(9, 13, 22, 0.42);
+    cursor: pointer;
+    transition: all .2s ease;
 }
-/* Hover 效果進化：微浮起 + 背景高光 */
 .task-item:hover{
     background: var(--surface-hover);
-    border-color: rgba(255,255,255,0.9);
-    box-shadow: var(--shadow-sm);
+    border-color: rgba(148, 163, 184, 0.28);
     transform: translateY(-1px);
 }
 
 /* 已完成狀態 */
 .task-item.done{
-    background: var(--t-bg, #f0fdf4);
-    border-color: var(--t-border, #bbf7d0);
-    opacity: 0.8;
+    background: var(--t-bg);
+    border-color: var(--t-border);
+    opacity: 0.68;
 }
-.task-item.done:hover{ transform: translateY(0); opacity: 0.95; }
+.task-item.done:hover{ transform: translateY(0); opacity: 0.92; }
 .task-item.done .task-text{
-    color: var(--t-text, #166534);
+    color: var(--t-text);
     text-decoration: line-through;
-    text-decoration-thickness: 2px;
-    text-decoration-color: var(--t-check);
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--t-accent);
 }
 
-/* 核取方塊 (Apple-like Rounded Checkbox) */
+/* 過濾與搜尋狀態 */
+body.hide-done .task-item.done{ display: none; }
+.task-item.search-dim{ opacity: 0.2; pointer-events: none; }
+.task-item.search-match{
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+/* 核取方塊 */
 .task-checkbox{
     appearance:none;
-    width:20px;height:20px;margin:2px 0 0;
-    flex:0 0 20px;
-    border:2px solid #cbd5e1;
+    width:21px;height:21px;margin:2px 0 0;
+    flex:0 0 21px;
+    border:2px solid #475569;
     border-radius: 6px;
-    background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    background: #090d16;
     position:relative;cursor:pointer;
     transition: all .2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
 }
 .task-checkbox:hover{border-color:#94a3b8; transform:scale(1.08);}
 
 @keyframes checkPop {
     0% { transform: scale(0) rotate(-15deg); opacity: 0; }
-    60% { transform: scale(1.25) rotate(5deg); }
+    60% { transform: scale(1.22) rotate(5deg); }
     100% { transform: scale(1) rotate(0); opacity: 1; }
 }
 .task-checkbox:checked{
-    background: linear-gradient(135deg, var(--t-check) 0%, var(--t-text) 100%);
-    border-color: transparent;
-    box-shadow: 0 2px 6px rgba(var(--glow-rgb, 0,0,0), 0.2);
+    background: var(--t-check);
+    border-color: var(--t-check);
+    box-shadow: 0 0 10px rgba(var(--glow-rgb), 0.45);
 }
 .task-checkbox:checked::after{
-    content:"✓";position:absolute;left:3.5px;top:-3px;color:#fff;
-    font-size:14px;font-weight:900;
-    animation: checkPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    content:"✓";position:absolute;left:4px;top:-2.5px;color:#fff;
+    font-size:14.5px;font-weight:900;
+    animation: checkPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 .task-content{min-width:0;flex:1;}
-.task-text{display:block;font-size:14px;font-weight:700;cursor:pointer;color:var(--text);transition:color .2s; line-height:1.4;}
-.task-subtext{font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.4;font-weight:500;}
+.task-text{display:block;font-size:15.5px;font-weight:600;cursor:pointer;color:var(--text-bright);transition:color .2s; line-height:1.45;}
+.task-subtext{font-size:13px;color:var(--text-muted);margin-top:3px;line-height:1.45;font-weight:400;}
 
 /* 完成小標籤 */
 .task-state{
-    display:none;align-self:center;font-size:10px;font-weight:800;
-    color:var(--t-text);background:var(--t-pill-bg);border-radius:99px;padding:3px 8px;
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
+    display:none;align-self:center;font-size:11px;font-weight:800;
+    color:var(--t-accent);background:var(--t-pill-bg);border:1px solid var(--t-border);
+    border-radius:99px;padding:3px 9px;
     letter-spacing: 0.5px;
+    white-space: nowrap;
 }
-.task-item.done .task-state{display:block; animation: checkPop 0.3s ease forwards;}
+.task-item.done .task-state{display:block; animation: checkPop 0.25s ease forwards;}
 
 /* Schedule Right Panel */
 .schedule-card{padding:18px 20px;}
 .schedule-header{
     display:flex;justify-content:space-between;align-items:center;gap:12px;
-    padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px
+    padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:16px
 }
-.schedule-header h2{margin:0;font-size:18px; color:#1e293b;}
-.schedule-header p{margin:2px 0 0;color:var(--text-muted);font-size:12.5px;font-weight:500;}
+.schedule-header h2{margin:0;font-size:18.5px; color:var(--text-bright);}
+.schedule-header p{margin:3px 0 0;color:var(--text-muted);font-size:13.5px;}
 
-/* ★ 右側網格：極致 5 欄排版，適配 2K 螢幕 ★ */
+/* 右側網格：3440×1440 下 5 欄超寬舒展 */
 .right-grid{
     display:grid;
     grid-template-columns:repeat(5, minmax(0,1fr));
     gap:16px; 
-    align-items:start; /* 高度各自獨立，不硬拉長 */
+    align-items:start;
 }
 
 /* 時段卡片 */
 .time-section{
     position:relative;
-    padding:14px;
-    border:1px solid rgba(255,255,255,0.9);
+    padding:15px 15px;
+    border:1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.7) 100%);
-    box-shadow: 0 4px 12px rgba(15,23,42,0.03);
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.25s ease;
 }
 .time-section:hover { 
-    border-color: #cbd5e1; 
-    box-shadow: 0 8px 24px rgba(15,23,42,0.06);
-    background: #fff;
+    border-color: rgba(148, 163, 184, 0.35); 
+    background: rgba(28, 39, 64, 0.94);
 }
-/* 左側裝飾線改為膠囊狀 */
 .time-section::before{
     content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;
     background:var(--section-color);
@@ -257,96 +491,149 @@ button{cursor:pointer}
 
 .time-block-title{
     display:flex;align-items:center;gap:8px;
-    margin:0 0 12px;padding:8px 12px;border-radius:10px;
-    background:var(--section-bg);color:var(--section-color);
-    font-size:15px;font-weight:800;
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
+    margin:0 0 12px;padding:9px 13px;border-radius:10px;
+    background:var(--section-bg);color:var(--t-accent);
+    border: 1px solid var(--t-border);
+    font-size:16.5px;font-weight:800;
 }
+.time-block-count{
+    margin-left: auto;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(9, 13, 22, 0.45);
+    color: var(--t-accent);
+}
+.time-section.current .time-block-count{ display: none; }
+
+/* 時間子節點與連接線 */
 .sub-time{
-    display:flex;align-items:center;gap:8px;
-    margin:12px 0 8px;padding-left:4px;
-    color:#475569;font-size:12.5px;font-weight:800;
+    display:flex;align-items:center;gap:9px;
+    margin:14px 0 8px;padding-left:4px;
+    color:#cbd5e1;font-family:"JetBrains Mono", monospace;font-size:13.5px;font-weight:800;
 }
 .sub-time::before{
-    content:"";width:7px;height:7px;border-radius:50%;
-    background:var(--section-color);box-shadow:0 0 0 3px var(--section-bg)
+    content:"";width:8px;height:8px;border-radius:50%;
+    background:var(--section-color);box-shadow:0 0 0 3px var(--section-bg);
+    flex-shrink: 0;
+}
+.sub-time::after{
+    content:"";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--t-border), transparent);
 }
 
-/* 右側時段顏色變數 (絕不重複) */
-.section-morning{--section-color:#ea580c; --glow-rgb:234,88,12; --section-bg:#fff7ed; --t-bg:#fff7ed; --t-border:#fed7aa; --t-text:#c2410c; --t-check:#ea580c; --t-pill-bg:#ffedd5;}
-.section-day{--section-color:#0891b2; --glow-rgb:8,145,178; --section-bg:#ecfeff; --t-bg:#ecfeff; --t-border:#a5f3fc; --t-text:#0e7490; --t-check:#0891b2; --t-pill-bg:#cffafe;}
-.section-afternoon{--section-color:#dc2626; --glow-rgb:220,38,38; --section-bg:#fef2f2; --t-bg:#fef2f2; --t-border:#fecaca; --t-text:#b91c1c; --t-check:#dc2626; --t-pill-bg:#fee2e2;}
-.section-night{--section-color:#334155; --glow-rgb:51,65,85; --section-bg:#f1f5f9; --t-bg:#f8fafc; --t-border:#e2e8f0; --t-text:#334155; --t-check:#475569; --t-pill-bg:#e2e8f0;}
-.section-sleep{--section-color:#7c3aed; --glow-rgb:124,58,237; --section-bg:#f5f3ff; --t-bg:#f5f3ff; --t-border:#ddd6fe; --t-text:#6d28d9; --t-check:#7c3aed; --t-pill-bg:#ede9fe;}
+/* 右側五個時段專屬暗色霓虹配色 */
+.section-morning{
+    --section-color:#f97316; --t-accent:#fb923c; --glow-rgb:249,115,22;
+    --section-bg:rgba(249, 115, 22, 0.14); --t-bg:rgba(249, 115, 22, 0.12);
+    --t-border:rgba(249, 115, 22, 0.35); --t-text:#fdba74; --t-check:#f97316; --t-pill-bg:rgba(249, 115, 22, 0.2);
+}
+.section-day{
+    --section-color:#06b6d4; --t-accent:#22d3ee; --glow-rgb:6,182,212;
+    --section-bg:rgba(6, 182, 212, 0.14); --t-bg:rgba(6, 182, 212, 0.12);
+    --t-border:rgba(6, 182, 212, 0.35); --t-text:#67e8f9; --t-check:#06b6d4; --t-pill-bg:rgba(6, 182, 212, 0.2);
+}
+.section-afternoon{
+    --section-color:#ef4444; --t-accent:#f87171; --glow-rgb:239,68,68;
+    --section-bg:rgba(239, 68, 68, 0.14); --t-bg:rgba(239, 68, 68, 0.12);
+    --t-border:rgba(239, 68, 68, 0.35); --t-text:#fca5a5; --t-check:#ef4444; --t-pill-bg:rgba(239, 68, 68, 0.2);
+}
+.section-night{
+    --section-color:#eab308; --t-accent:#facc15; --glow-rgb:234,179,8;
+    --section-bg:rgba(234, 179, 8, 0.14); --t-bg:rgba(234, 179, 8, 0.12);
+    --t-border:rgba(234, 179, 8, 0.35); --t-text:#fde047; --t-check:#eab308; --t-pill-bg:rgba(234, 179, 8, 0.2);
+}
+.section-sleep{
+    --section-color:#a855f7; --t-accent:#c084fc; --glow-rgb:168,85,247;
+    --section-bg:rgba(168, 85, 247, 0.14); --t-bg:rgba(168, 85, 247, 0.12);
+    --t-border:rgba(168, 85, 247, 0.35); --t-text:#d8b4fe; --t-check:#a855f7; --t-pill-bg:rgba(168, 85, 247, 0.2);
+}
 
-/* 🔥 目前時段 (Current Period) 極致進化 */
+/* 🔥 目前時段 (Current Period) 呼吸燈強調 */
 @keyframes currentPulse {
-    0% { box-shadow: 0 0 0 2px var(--section-color), 0 8px 20px rgba(var(--glow-rgb), 0.15); }
-    50% { box-shadow: 0 0 0 4px rgba(var(--glow-rgb), 0.5), 0 16px 36px rgba(var(--glow-rgb), 0.25); }
-    100% { box-shadow: 0 0 0 2px var(--section-color), 0 8px 20px rgba(var(--glow-rgb), 0.15); }
+    0% { box-shadow: 0 0 0 2px var(--section-color), 0 8px 24px rgba(var(--glow-rgb), 0.2); }
+    50% { box-shadow: 0 0 0 3px rgba(var(--glow-rgb), 0.65), 0 14px 36px rgba(var(--glow-rgb), 0.35); }
+    100% { box-shadow: 0 0 0 2px var(--section-color), 0 8px 24px rgba(var(--glow-rgb), 0.2); }
 }
 .time-section.current{
-    background: #ffffff;
-    border-color: transparent;
-    animation: currentPulse 2.5s infinite ease-in-out;
+    background: rgba(24, 35, 60, 0.98);
+    border-color: var(--section-color);
+    animation: currentPulse 2.8s infinite ease-in-out;
     z-index: 10;
-    transform: scale(1.02) translateY(-2px); /* 微放大並上浮 */
+    transform: translateY(-2px);
 }
 .time-section.current::before {
     width: 6px;
     background: var(--section-color);
-    box-shadow: 2px 0 8px rgba(var(--glow-rgb), 0.5);
+    box-shadow: 0 0 12px rgba(var(--glow-rgb), 0.8);
 }
 .time-section.current .time-block-title::after{
     content:"🔥 目前時段";
     margin-left:auto;
-    padding:4px 10px;
+    padding:3px 10px;
     border-radius:99px;
-    background: linear-gradient(135deg, var(--section-color), rgba(var(--glow-rgb), 0.8));
-    color:#fff;
-    font-size:11px;
-    letter-spacing: 0.5px;
-    box-shadow: 0 4px 10px rgba(var(--glow-rgb), 0.4);
-    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    background: var(--section-color);
+    color:#090d16;
+    font-size:11.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
 }
 
 /* Toast 通知 */
 .toast{
-    position:fixed;right:24px;bottom:24px;z-index:50;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color:#fff;padding:12px 24px;border-radius:14px;
-    font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
-    box-shadow: 0 16px 40px rgba(15,23,42,.4);
-    border: 1px solid rgba(255,255,255,0.1);
-    transform:translateY(40px) scale(0.9);opacity:0;pointer-events:none;
-    transition:all .4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position:fixed;right:28px;bottom:28px;z-index:50;
+    background: #1e293b;
+    color:#f8fafc;padding:12px 24px;border-radius:12px;
+    font-weight: 700; font-size: 14px; letter-spacing: 0.5px;
+    box-shadow: 0 16px 40px rgba(0,0,0,.65);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    transform:translateY(40px) scale(0.92);opacity:0;pointer-events:none;
+    transition:all .35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .toast.show{transform:translateY(0) scale(1);opacity:1}
 
-/* Responsive 響應式佈局 - 自動單列轉換 */
-@media(max-width:1600px){
-    .container{grid-template-columns:310px minmax(0,1fr);}
+/* Responsive 響應式斷點（從 3440px 向下相容至 2K / FHD / 平板 / 手機） */
+@media(max-width:2600px){
+    .container{grid-template-columns:360px minmax(0,1fr); gap:18px;}
+    .task-text{font-size:14.5px;}
+    .task-subtext{font-size:12.5px;}
+    .progress-bar-wrap{width:160px;}
+    .search-box input{width:190px;}
+    .search-box input:focus{width:230px;}
 }
-@media(max-width:1300px){
+@media(max-width:1700px){
+    .container{grid-template-columns:320px minmax(0,1fr);}
+    .app-header{flex-direction:column; align-items:flex-start;}
+    .header-controls{width:100%; justify-content:space-between;}
+}
+@media(max-width:1360px){
     .right-grid{grid-template-columns:repeat(3, minmax(0,1fr))}
 }
 @media(max-width:1024px){
     .container{grid-template-columns:1fr;}
     .left-column{display:grid;grid-template-columns:repeat(3,1fr);position:static;max-height:none;overflow:visible;}
-    .right-grid{grid-template-columns:repeat(3, minmax(0,1fr))}
+    .right-grid{grid-template-columns:repeat(2, minmax(0,1fr))}
 }
-@media(max-width:768px){ /* 手機與小平板：全部轉換為單列顯示 */
+@media(max-width:768px){
     .app{padding:12px;}
     .left-column{grid-template-columns:1fr;display:grid;}
     .right-grid{grid-template-columns:1fr;display:grid;}
     .schedule-card, .column-card{padding:14px;}
+    .progress-bar-wrap{width:100px;}
+    .search-box{width:100%;}
+    .search-box input, .search-box input:focus{width:100%;}
 }
 
-/* Print 列印樣式 */
+/* Print 列印樣式（自動轉為省墨白底） */
 @media print{
-    body{background:#fff}
-    .btn{display:none}
-    .card,.time-section{box-shadow:none;animation:none;transform:none;border-color:#ddd}
+    body{background:#fff !important; color:#000 !important;}
+    .btn,.toast,.search-box,.filter-toggle{display:none !important;}
+    .app-header,.card,.time-section,.task-item{background:#fff !important; color:#000 !important; box-shadow:none !important; border-color:#ccc !important;}
+    .task-text{color:#000 !important;}
     .time-section.current .time-block-title::after{display:none}
     .task-item{break-inside:avoid}
 }
@@ -356,9 +643,38 @@ button{cursor:pointer}
 <body>
 <div class="app">
 
-    <!-- 新增的標頭區塊 -->
     <header class="app-header">
-        <h1>☎️ 中山分隊每日值班事項</h1>
+        <div class="header-brand">
+            <h1>☎️ 中山分隊每日值班事項</h1>
+            <span class="header-subtag">值班台勤務檢核系統</span>
+        </div>
+
+        <div class="header-controls">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-input" placeholder="搜尋勤務項目 (按 / 鍵)..." oninput="filterTasks()">
+                <button class="search-clear" id="search-clear" onclick="clearSearch()" title="清除搜尋">✕</button>
+            </div>
+
+            <button class="filter-toggle" id="btn-hide-done" onclick="toggleHideDone()">
+                <span>👁️</span><span id="hide-done-label">僅顯示未完成</span>
+            </button>
+
+            <div class="progress-box">
+                <span class="progress-label">今日完成度</span>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="total-progress-bar"></div>
+                </div>
+                <span class="progress-text" id="total-progress-text">0/0 (0%)</span>
+            </div>
+
+            <div class="clock-box">
+                <span class="clock-date" id="live-date">--/-- (--)</span>
+                <span class="clock-time" id="live-clock">00:00:00</span>
+            </div>
+
+            <button class="btn btn-reset-all" id="btn-reset-all" onclick="handleResetClick(this, 'all')">全部重置</button>
+        </div>
     </header>
 
 <main class="container">
@@ -368,7 +684,7 @@ button{cursor:pointer}
         <section class="card column-card card-basic">
             <div class="section-header">
                 <div class="section-title"><span>📋</span><h2>基本值班事項</h2><span class="badge" data-badge="basic">0/5</span></div>
-                <button class="btn btn-reset" onclick="resetSection('basic')">重置</button>
+                <button class="btn btn-reset" onclick="handleResetClick(this, 'basic')">重置</button>
             </div>
             <ul class="task-list" id="basic-tasks">
                 <li class="task-item"><input type="checkbox" id="b1" class="task-checkbox"><div class="task-content"><label for="b1" class="task-text">簽出入登記簿</label><div class="task-subtext">先簽值班 → 再簽交接</div></div><span class="task-state">完成</span></li>
@@ -379,10 +695,15 @@ button{cursor:pointer}
             </ul>
         </section>
 
-        <section class="card column-card card-hourly">
+        <section class="card column-card card-hourly" id="card-hourly">
             <div class="section-header">
-                <div class="section-title"><span>🕐</span><h2>整點注意事項</h2><span class="badge" data-badge="hourly">0/2</span></div>
-                <button class="btn btn-reset" onclick="resetSection('hourly')">重置</button>
+                <div class="section-title">
+                    <span>🕐</span>
+                    <h2>整點注意事項</h2>
+                    <span class="badge" data-badge="hourly">0/2</span>
+                    <span class="hourly-pill">⏰ 整點更新時段</span>
+                </div>
+                <button class="btn btn-reset" onclick="handleResetClick(this, 'hourly')">重置</button>
             </div>
             <div class="task-subtext" style="margin:-4px 0 10px;">8、10、12、14、16、18、20、22 時</div>
             <ul class="task-list" id="hourly-tasks">
@@ -394,7 +715,7 @@ button{cursor:pointer}
         <section class="card column-card card-shift">
             <div class="section-header">
                 <div class="section-title"><span>🔄</span><h2>基本交班事項</h2><span class="badge" data-badge="shift">0/3</span></div>
-                <button class="btn btn-reset" onclick="resetSection('shift')">重置</button>
+                <button class="btn btn-reset" onclick="handleResetClick(this, 'shift')">重置</button>
             </div>
             <ul class="task-list" id="shift-tasks">
                 <li class="task-item"><input type="checkbox" id="s1" class="task-checkbox"><div class="task-content"><label for="s1" class="task-text">網路通報</label></div><span class="task-state">完成</span></li>
@@ -408,16 +729,16 @@ button{cursor:pointer}
     <section class="card schedule-card">
         <div class="schedule-header">
             <div>
-                <h2>⏱️️ 各時段特殊事項</h2>
-                <p>依勤務時間逐項確認，完成後勾選即可自動儲存。</p>
+                <h2>⏱ 各時段特殊事項</h2>
+                <p>依勤務時間逐項確認，點擊整列項目即可勾選並自動儲存至本機。</p>
             </div>
-            <button class="btn btn-reset" onclick="resetSection('schedule')">重置此區</button>
+            <button class="btn btn-reset" onclick="handleResetClick(this, 'schedule')">重置此區</button>
         </div>
 
         <div class="right-grid">
 
             <section class="time-section section-morning" data-start="06:00" data-end="08:00">
-                <div class="time-block-title">🌅 晨間</div>
+                <div class="time-block-title">🌅 晨間 <span class="time-block-count"></span></div>
                 <div class="sub-time">06:00</div>
                 <ul class="task-list">
                     <li class="task-item"><input type="checkbox" id="t60_1" class="task-checkbox"><div class="task-content"><label for="t60_1" class="task-text">值宿人員起床</label></div><span class="task-state">完成</span></li>
@@ -440,7 +761,7 @@ button{cursor:pointer}
             </section>
 
             <section class="time-section section-day" data-start="08:00" data-end="12:00">
-                <div class="time-block-title">☀️ 上午</div>
+                <div class="time-block-title">☀️ 上午 <span class="time-block-count"></span></div>
                 <div class="sub-time">08:00</div>
                 <ul class="task-list">
                     <li class="task-item"><input type="checkbox" id="t80_3" class="task-checkbox"><div class="task-content"><label for="t80_3" class="task-text">變更作戰編組表</label><div class="task-subtext">資料 &gt; 編輯連結 &gt; 變更來源 &gt; 換日期</div></div><span class="task-state">完成</span></li>
@@ -460,7 +781,7 @@ button{cursor:pointer}
             </section>
 
             <section class="time-section section-afternoon" data-start="12:00" data-end="18:00">
-                <div class="time-block-title">🕛 下午</div>
+                <div class="time-block-title">🕛 下午 <span class="time-block-count"></span></div>
                 <div class="sub-time">14:50</div>
                 <ul class="task-list">
                     <li class="task-item"><input type="checkbox" id="t145_1" class="task-checkbox"><div class="task-content"><label for="t145_1" class="task-text">廣播下午體技能訓練</label></div><span class="task-state">完成</span></li>
@@ -481,7 +802,7 @@ button{cursor:pointer}
             </section>
 
             <section class="time-section section-night" data-start="18:00" data-end="22:00">
-                <div class="time-block-title">🌙 晚間</div>
+                <div class="time-block-title">🌙 晚間 <span class="time-block-count"></span></div>
                 <div class="sub-time">18:00</div>
                 <ul class="task-list">
                     <li class="task-item"><input type="checkbox" id="t180_1" class="task-checkbox"><div class="task-content"><label for="t180_1" class="task-text">開啟前後車庫電燈</label></div><span class="task-state">完成</span></li>
@@ -503,8 +824,8 @@ button{cursor:pointer}
                 </ul>
             </section>
 
-            <section class="time-section section-sleep" data-start="22:00" data-end="24:00">
-                <div class="time-block-title">🛌 值宿</div>
+            <section class="time-section section-sleep" data-start="22:00" data-end="06:00">
+                <div class="time-block-title">🛌 值宿 <span class="time-block-count"></span></div>
                 <div class="sub-time">22:00</div>
                 <ul class="task-list">
                     <li class="task-item"><input type="checkbox" id="t220_1" class="task-checkbox"><div class="task-content"><label for="t220_1" class="task-text">記得帶值班服裝</label></div><span class="task-state">完成</span></li>
@@ -524,10 +845,42 @@ button{cursor:pointer}
 
 <script>
 const STORAGE_KEY = "zsFireStationChecklist";
+const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+const HOURLY_REMIND_HOURS = [8, 10, 12, 14, 16, 18, 20, 22];
+
+function pad(n){
+    return String(n).padStart(2, "0");
+}
 
 function updateClock(){
     const now = new Date();
+    const y = now.getFullYear();
+    const m = pad(now.getMonth() + 1);
+    const d = pad(now.getDate());
+    const w = WEEKDAYS[now.getDay()];
+    const hh = pad(now.getHours());
+    const mm = pad(now.getMinutes());
+    const ss = pad(now.getSeconds());
+
+    const dateEl = document.getElementById("live-date");
+    const clockEl = document.getElementById("live-clock");
+    if(dateEl) dateEl.textContent = `${y}/${m}/${d} (${w})`;
+    if(clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+
     highlightCurrentSection(now);
+    checkHourlyReminder(now);
+}
+
+// 雙數整點前 5 分鐘至整點後 15 分鐘自動亮燈提醒
+function checkHourlyReminder(now){
+    const h = now.getHours();
+    const m = now.getMinutes();
+    const isAtEvenHour = HOURLY_REMIND_HOURS.includes(h) && m <= 15;
+    const isBeforeEvenHour = HOURLY_REMIND_HOURS.includes((h + 1) % 24) && m >= 55;
+    const hourlyCard = document.getElementById("card-hourly");
+    if(hourlyCard){
+        hourlyCard.classList.toggle("hourly-alert", isAtEvenHour || isBeforeEvenHour);
+    }
 }
 
 function allCheckboxes(){
@@ -565,6 +918,23 @@ function refreshUI(){
     updateBadge("basic","basic-tasks");
     updateBadge("shift","shift-tasks");
     updateBadge("hourly","hourly-tasks");
+
+    // 更新右側各時段計數
+    document.querySelectorAll(".time-section").forEach(sec => {
+        const secBoxes = [...sec.querySelectorAll("input.task-checkbox")];
+        const secDone = secBoxes.filter(x => x.checked).length;
+        const countEl = sec.querySelector(".time-block-count");
+        if(countEl) countEl.textContent = `${secDone}/${secBoxes.length}`;
+    });
+
+    // 更新全體進度條
+    const total = boxes.length;
+    const done = boxes.filter(x => x.checked).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const bar = document.getElementById("total-progress-bar");
+    const txt = document.getElementById("total-progress-text");
+    if(bar) bar.style.width = `${pct}%`;
+    if(txt) txt.textContent = `${done}/${total} (${pct}%)`;
 }
 
 function updateBadge(name,containerId){
@@ -573,10 +943,39 @@ function updateBadge(name,containerId){
     if(!el || !container) return;
     const boxes = [...container.querySelectorAll("input.task-checkbox")];
     const done = boxes.filter(x => x.checked).length;
-    el.textContent = `${done}/${boxes.length}`;
+    const isAllDone = done === boxes.length && boxes.length > 0;
+    el.textContent = isAllDone ? `✓ ${done}/${boxes.length}` : `${done}/${boxes.length}`;
+    el.classList.toggle("all-done", isAllDone);
 }
 
-function resetSection(section){
+// 二次確認防誤觸重置
+function handleResetClick(btn, section){
+    if(btn.dataset.confirm === "1"){
+        clearTimeout(Number(btn.dataset.timer));
+        btn.dataset.confirm = "0";
+        btn.classList.remove("confirming");
+        btn.textContent = btn.dataset.origText;
+        executeReset(section);
+        return;
+    }
+    btn.dataset.origText = btn.textContent;
+    btn.dataset.confirm = "1";
+    btn.classList.add("confirming");
+    btn.textContent = "確認重置？";
+    btn.dataset.timer = setTimeout(() => {
+        btn.dataset.confirm = "0";
+        btn.classList.remove("confirming");
+        btn.textContent = btn.dataset.origText;
+    }, 3000);
+}
+
+function executeReset(section){
+    if(section === "all"){
+        allCheckboxes().forEach(cb => cb.checked = false);
+        saveState(false);
+        showToastMessage("↺ 今日所有勤務已重置");
+        return;
+    }
     let container;
     if(section === "basic") container = document.getElementById("basic-tasks");
     else if(section === "shift") container = document.getElementById("shift-tasks");
@@ -587,6 +986,45 @@ function resetSection(section){
     container.querySelectorAll("input.task-checkbox").forEach(cb => cb.checked = false);
     saveState(false);
     showToastMessage("↺ 此區已重置");
+}
+
+// 僅顯示未完成切換
+let hideDone = false;
+function toggleHideDone(){
+    hideDone = !hideDone;
+    document.body.classList.toggle("hide-done", hideDone);
+    const btn = document.getElementById("btn-hide-done");
+    const label = document.getElementById("hide-done-label");
+    btn.classList.toggle("active", hideDone);
+    label.textContent = hideDone ? "顯示全部項目" : "僅顯示未完成";
+}
+
+// 關鍵字搜尋過濾
+function filterTasks(){
+    const input = document.getElementById("search-input");
+    const clearBtn = document.getElementById("search-clear");
+    const q = input.value.trim().toLowerCase();
+    clearBtn.style.display = q ? "block" : "none";
+
+    document.querySelectorAll(".task-item").forEach(item => {
+        if(!q){
+            item.classList.remove("search-dim", "search-match");
+            return;
+        }
+        const section = item.closest(".time-section");
+        const timeText = section ? section.innerText.toLowerCase() : "";
+        const itemText = item.innerText.toLowerCase();
+        const isMatch = itemText.includes(q) || (q.includes(":") && timeText.includes(q));
+        item.classList.toggle("search-match", isMatch);
+        item.classList.toggle("search-dim", !isMatch);
+    });
+}
+
+function clearSearch(){
+    const input = document.getElementById("search-input");
+    input.value = "";
+    filterTasks();
+    input.focus();
 }
 
 let toastTimer;
@@ -608,9 +1046,36 @@ function highlightCurrentSection(now){
     document.querySelectorAll(".time-section").forEach(section => {
         const start = minutes(section.dataset.start);
         const end = minutes(section.dataset.end);
-        section.classList.toggle("current", current >= start && current < end);
+        const isCurrent = start < end
+            ? (current >= start && current < end)
+            : (current >= start || current < end);
+        section.classList.toggle("current", isCurrent);
     });
 }
+
+// 點擊整列任務卡片皆可切換勾選
+document.addEventListener("click", e => {
+    const item = e.target.closest(".task-item");
+    if(!item) return;
+    if(e.target.matches("input.task-checkbox") || e.target.closest("label")) return;
+    const cb = item.querySelector("input.task-checkbox");
+    if(cb){
+        cb.checked = !cb.checked;
+        saveState();
+    }
+});
+
+// 快捷鍵：按 "/" 快速搜尋，按 "Esc" 清除搜尋
+document.addEventListener("keydown", e => {
+    const input = document.getElementById("search-input");
+    if(e.key === "/" && document.activeElement !== input){
+        e.preventDefault();
+        input.focus();
+    } else if(e.key === "Escape" && document.activeElement === input){
+        clearSearch();
+        input.blur();
+    }
+});
 
 document.addEventListener("change", e => {
     if(e.target.matches("input.task-checkbox")) saveState();
@@ -624,3 +1089,4 @@ window.addEventListener("load", () => {
 </script>
 </body>
 </html>
+```
